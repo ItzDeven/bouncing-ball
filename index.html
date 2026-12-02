@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale_1.0">
+    <title>Bouncing Ball Simulator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Bouncing Ball</h1>
+        
+        <div id="canvas-container">
+            <canvas id="ballCanvas"></canvas>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="gravitySlider">Gravity</label>
+                <input type="range" id="gravitySlider" min="0" max="2" step="0.1" value="0.5">
+            </div>
+
+            <div class="control-group">
+                <label for="bounceSlider">Bounciness (Restitution)</label>
+                <input type="range" id="bounceSlider" min="0.1" max="1.2" step="0.05" value="0.7">
+            </div>
+
+            <div class="control-group">
+                <label for="radiusSlider">Ball Radius</label>
+                <input type="range" id="radiusSlider" min="5" max="50" step="1" value="20">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('ballCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        // Control elements
+        const gravitySlider = document.getElementById('gravitySlider');
+        const bounceSlider = document.getElementById('bounceSlider');
+        const radiusSlider = document.getElementById('radiusSlider');
+
+        let ball = {
+            x: 0,
+            y: 50,
+            vx: 2,
+            vy: 0,
+            radius: parseInt(radiusSlider.value)
+        };
+
+        function resize() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            // Reset ball position to prevent being stuck outside after resize
+            if (ball.y >= canvas.height - ball.radius) {
+                ball.y = canvas.height - ball.radius;
+            }
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function update() {
+            const gravity = parseFloat(gravitySlider.value);
+            const bounce = parseFloat(bounceSlider.value);
+
+            // Apply gravity
+            ball.vy += gravity;
+
+            // Apply velocity
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Floor collision
+            if (ball.y + ball.radius > canvas.height) {
+                ball.y = canvas.height - ball.radius;
+                ball.vy = -ball.vy * bounce;
+                // Stop tiny jittering
+                if (Math.abs(ball.vy) < 0.5) ball.vy = 0;
+            }
+
+            // Wall collisions
+            if (ball.x + ball.radius > canvas.width) {
+                ball.x = canvas.width - ball.radius;
+                ball.vx = -ball.vx * bounce;
+            } else if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx = -ball.vx * bounce;
+            }
+
+            // Ceiling collision (optional, prevents escaping upwards)
+             if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy = -ball.vy * bounce;
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw ball
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#007AFF';
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Update radius dynamically
+        radiusSlider.addEventListener('input', (e) => {
+            ball.radius = parseInt(e.target.value);
+        });
+
+        loop();
+    </script>
+</body>
+</html>
